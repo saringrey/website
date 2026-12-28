@@ -8,8 +8,8 @@
    - Beat: a heart, at the stop that has one.
    - Notes: drums, bass, chords and FM keys, asked for by groove.js and the
      splash's buttons with `sarin:note`.
-   - Hits: the descent's two impacts, shattering a model, a click on the splash.
-   - "SIGNAL LOST", here and in the descent, cuts everything to silence at once.
+   - Hits: shattering a model, a click on the splash.
+   - "SIGNAL LOST" cuts everything to silence at once.
 
    No audio files. Browsers refuse sound before the visitor does something, so
    it starts with the first click, tap or key. Muting is remembered. It
@@ -19,9 +19,6 @@
   const buttons = [...document.querySelectorAll('[data-sound]')];
   if (!Context) { buttons.forEach((b) => b.remove()); return; }
 
-  const descent = document.getElementById('signal-descent');
-  const IMPACTS = [[0.33, 0.75], [0.76, 1]]; /* descent progress, power */
-
   let on = true;
   try { on = localStorage.getItem('sarin-sound') !== 'off'; } catch { /* private mode */ }
   let held = false;
@@ -29,7 +26,6 @@
   let nodes = null;
   let raf = 0;
   let lastY = 0;
-  let lastP = 0;
   let speed = 0;
   let energy = 0;
   let lost = false;
@@ -304,20 +300,22 @@
     }
   };
 
-  const splashOpen = () => document.documentElement.classList.contains('splash-lock');
+  let reading = null; /* the open file: scrolling it bends the drone */
+  window.addEventListener('sarin:read', (e) => { reading = e.detail ? document.querySelector('.file') : null; });
+  const depth = () => reading?.scrollTop || 0;
 
   const follow = () => {
     raf = 0;
     if (!on || held || document.hidden) return;
     const t = ctx.currentTime;
-    const y = window.scrollY;
+    const y = depth();
     speed += (Math.min(1, Math.abs(y - lastY) / 70) - speed) * 0.12;
     lastY = y;
-    const root = (splashOpen() && KEYS[play.tone]) || 110;
+    const root = KEYS[play.tone] || 110;
     const key = 1200 * Math.log2(root / 110);
     nodes.voices.forEach((osc, i) => osc.detune.setTargetAtTime(key - speed * (420 + i * 130), t, 0.08));
     /* quieter behind the reading, until something moves */
-    nodes.bed.gain.setTargetAtTime(splashOpen() ? 0.2 : 0.08 + speed * 0.14, t, 0.3);
+    nodes.bed.gain.setTargetAtTime(reading ? 0.08 + speed * 0.14 : 0.2, t, 0.3);
 
     const note = Math.floor(Math.min(0.999, Math.max(0, play.x)) * 13);
     nodes.lead.osc.frequency.setTargetAtTime(root * SCALE[note % 5] * 2 ** Math.floor(note / 5), t, 0.012);
@@ -330,18 +328,7 @@
     nodes.crackle.gain.setTargetAtTime(energy * 0.3 + play.charge * 0.12 + speed * 0.05, t, 0.03);
     nodes.band.frequency.setTargetAtTime(900 + energy * 2600, t, 0.05);
 
-    let gone = false;
-    if (descent) {
-      const style = descent.style;
-      const p = Number(style.getPropertyValue('--descent-p')) || 0;
-      IMPACTS.forEach(([at, power]) => { if (!splashOpen() && lastP < at && p >= at && p - lastP < 0.4) hit(power); });
-      lastP = p;
-      /* silence lasts only while the lost screen is what you are looking at */
-      gone = !splashOpen()
-        && Number(style.getPropertyValue('--descent-loss')) > 0.5
-        && descent.getBoundingClientRect().bottom > window.innerHeight * 0.45;
-    }
-    gone ||= dark;
+    const gone = dark;
     if (gone !== lost) {
       lost = gone;
       nodes.gate.gain.cancelScheduledValues(t);
@@ -355,7 +342,7 @@
     if (!ctx) return;
     if (on && !held && !document.hidden) {
       await ctx.resume();
-      lastY = window.scrollY;
+      lastY = depth();
       nodes.master.gain.setTargetAtTime(0.8, ctx.currentTime, 0.35);
       if (!raf) raf = requestAnimationFrame(follow);
     } else {
@@ -367,7 +354,7 @@
 
   const label = () => buttons.forEach((b) => {
     b.setAttribute('aria-pressed', String(on));
-    b.textContent = on ? 'sound on' : 'sound off';
+    b.lastElementChild.textContent = on ? 'sound on' : 'sound off';
   });
   const set = async (next) => {
     on = next;

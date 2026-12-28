@@ -1,4 +1,4 @@
-/* showcase — the splash as a playable surface.
+/* showcase — the main screen as a playable surface.
 
    It opens on the figure and the name (muse.js), and a MacBook that smashes
    through them and lands in front. Once it has landed, the name tears off
@@ -29,15 +29,16 @@
    - Photos and camera frames never leave the page: nothing here uploads.
 
    Contract:
-   - main.js owns opening and closing the splash and sends `sarin:splash`.
+   - files.js opens what is inside a project over this. It steers the stage with
+     `sarinStage` and sends `sarin:read`.
    - This file sends `sarin:hit`, `sarin:beat`, `sarin:energy`, `sarin:play` and
      `sarin:lost`, which sound.js turns into noise.
    - play.js sends `sarin:pause` while an app is running on top.
-   - The loop stops when the splash is closed, paused, hidden or at rest.
+   - The loop stops when the stage is covered, paused, hidden or at rest.
    - Reduced motion: nothing moves unless the visitor drags it. No arrival, no
      melting, no charge, no blackout, and stops change without a flight.
    - Slow machines: the stage drops its resolution instead of its frame rate.
-   - No WebGL2: the plain title and the doors stay, the stage controls go. */
+   - No WebGL2: the plain title and links to the files stay, the stage controls go. */
 (() => {
   const splash = document.querySelector('.boot');
   const canvas = splash?.querySelector('.boot__stage');
@@ -891,7 +892,8 @@
   };
 
   /* ---------------- frame ---------------- */
-  let open = !splash.classList.contains('is-out');
+  let open = true;
+  let covered = false; /* a file hides all of the stage */
   let paused = false;
   let raf = 0;
   let last = 0;
@@ -960,7 +962,7 @@
 
   const tick = (now) => {
     raf = 0;
-    if (!open || paused || document.hidden || !subject || !W) return;
+    if (!open || paused || covered || document.hidden || !subject || !W) return;
     const gap = last ? now - last : 16.7;
     if (gap < 14) { raf = requestAnimationFrame(tick); return; } /* same look at 120 Hz */
     last = now;
@@ -1155,7 +1157,7 @@
       which.textContent = name;
       cycle.setAttribute('aria-label', `Showing ${name}. Show the next one`);
     }
-    cycle.style.setProperty('--ink', legible((of.tint?.(of.dial) || of.ink)?.[0]));
+    document.documentElement.style.setProperty('--ink', legible((of.tint?.(of.dial) || of.ink)?.[0]));
     [...bars.children].forEach((bar, i) => bar.classList.toggle('is-on', i === n));
     more.querySelectorAll('[aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', String(b.isOn())));
     /* on small screens the words about sarin turn with the objects */
@@ -1230,7 +1232,10 @@
   cycle.addEventListener('click', () => runStep(tourOf(owner()).n + 1));
   $('.boot__me').addEventListener('click', () => { if (single.matches) runStep(tourOf(owner()).n + 1); });
 
-  /* at most one way in per project; a photo or the camera gets its own three */
+  /* the one big button is the way in: to the first project, then inside each.
+     Beside it, at most one more per project; a photo or the camera gets three */
+  const enter = $('.boot__enter');
+  enter.addEventListener('click', () => { if (stop) window.sarinFiles?.open(STOPS[stop].key); else move(1); });
   const more = $('.boot__more');
   const showMore = () => {
     const { act, kit = [], dial } = STOPS[stop];
@@ -1245,9 +1250,8 @@
       if (subject.kind !== 'plain') { add('save', save); add('mend', mend); add('close', toJourney); }
     } else {
       if (act) {
-        const [kind, id, text = 'how it was made'] = act;
-        if (kind === 'play') add(text).dataset.play = id; /* play.js opens it */
-        else add(text, () => readCase(id));
+        const [, id, text] = act;
+        add(text).dataset.play = id; /* play.js opens it */
       }
       kit.filter(({ ask }) => ask).forEach((group) => {
         const [[text, value]] = group.many;
@@ -1257,14 +1261,10 @@
       });
     }
     more.replaceChildren(...out);
-  };
-
-  const readCase = (id) => {
-    const place = document.getElementById(id);
-    if (!place) return;
-    window.sarinLeaveSplash?.();
-    place.scrollIntoView({ behavior: 'instant' });
-    place.focus({ preventScroll: true });
+    const { key, name } = STOPS[stop];
+    enter.hidden = subject !== journey || (stop > 0 && !window.sarinFiles?.has(key));
+    enter.textContent = stop ? 'look inside' : 'see the work';
+    if (stop) enter.setAttribute('aria-label', `Look inside ${name}`); else enter.removeAttribute('aria-label');
   };
 
   /* a few rows slip and catch: enough to feel the press, not to hide its result */
@@ -1357,6 +1357,15 @@
   const atKeys = () => subject === journey && !flying() && STOPS[stop].key === 'sarinkeys';
   const keyUnder = (x) => Math.floor(clamp(x / W, 0, 0.999) * 13);
 
+  /* the scroll as a short column of ticks, on windows with room for it */
+  const rail = $('.boot__rail');
+  STOPS.slice(0, FRONT + 1).forEach(({ name, label: short }, i) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button' });
+    b.append(Object.assign(document.createElement('span'), { textContent: short || name }));
+    b.addEventListener('click', () => fly(i));
+    rail.append(b);
+  });
+
   /* the deck follows the stop */
   const label = () => {
     const here = subject === journey;
@@ -1367,6 +1376,7 @@
       else b.removeAttribute('aria-current');
     });
     showTour();
+    [...rail.children].forEach((b, i) => { if (here && i === stop) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     const away = here && stop > 0;
     splash.classList.toggle('is-away', !here || away);
     const title = $('.boot__name');
@@ -1405,7 +1415,7 @@
 
   let asked = 'journey';
   let trip = 0;
-  const fly = async (index, way) => {
+  const fly = async (index, way, cut) => {
     index = (index + STOPS.length) % STOPS.length;
     asked = 'journey';
     if (lost || STOPS.length < 2) return;
@@ -1425,7 +1435,7 @@
     stop = index;
     modelOf(index);
     if (STOPS[index].panel) panelOf(STOPS[index].panel(STOPS[index].dial));
-    if (reduced || back) {
+    if (reduced || back || cut) {
       flight.from = flight.to = index;
       since = 0;
       worlds.load(index).then(() => { redraw = true; wake(); });
@@ -1567,6 +1577,7 @@
     b.type = 'button';
     b.textContent = short || name;
     b.style.setProperty('--ink', legible(ink?.[0]));
+    b.style.setProperty('--i', i);
     b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') point(i); });
     b.addEventListener('focus', () => point(i));
     b.addEventListener('click', () => { showIndex(false); fly(i); });
@@ -1870,30 +1881,26 @@
     }
     refresh();
   });
-  window.addEventListener('sarin:splash', (e) => {
-    open = e.detail.open;
-    if (!open) {
-      film?.stop();
-      if (browse !== null) showIndex(false);
-      if (wall) stopCamera();
-      stopMic();
-      if (stream) toJourney();
-      worlds?.rest();
-      groove?.open(null);
-      loop = [];
-      from = null;
-      charge = 0;
-      endPrint();
-      quiet();
-      return;
-    }
-    if (sizeStage()) clean = true;
-    if (e.detail.subject === 'photo') file.click();
-    if (e.detail.subject) opener.focus();
-    refresh();
-    tune();
-    subject.arrive?.();
+  window.addEventListener('sarin:read', (e) => {
+    if (!e.detail) return;
+    if (browse !== null) showIndex(false, true);
+    film?.stop();
+    stopMic();
+    from = null;
+    charge = 0;
   });
+  window.sarinStage = {
+    /* a file opened: stand at its project */
+    fly(key, cut) {
+      fly(Math.max(0, STOPS.findIndex((s) => s.key === key)), 0, cut); /* sarin's own file is home */
+    },
+    cover(yes) {
+      if (covered === yes) return;
+      covered = yes;
+      if (yes) { groove?.open(null); quiet(); } else { tune(); refresh(); }
+    },
+    all: () => showIndex(true)
+  };
   window.addEventListener('sarin:pause', (e) => {
     paused = e.detail;
     if (paused) stopMic();

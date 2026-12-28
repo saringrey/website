@@ -446,7 +446,7 @@
       ]
     },
     {
-      key: 'sarinswarm', name: 'SarinSwarm', line: 'Any model, any agent. One swarm.', act: ['read', 'sarinswarm'],
+      key: 'sarinswarm', name: 'SarinSwarm', line: 'Any model, any agent. One swarm.',
       tone: 98, back: 8, ink: ['#8effb6', '#a99cff', '#60e1ff'], model: 'swarm',
       knob: (dial) => 2 + Math.log2(dial.agents || 3),
       kit: [{ tap: [['+1 agent', 'agents:1'], ['+8', 'agents:8'], ['+64', 'agents:64'], ['recall', 'agents:0']], tell: (dial) => `${dial.agents || 3} agents` }],
@@ -456,7 +456,7 @@
       ]
     },
     {
-      key: 'greyvision', name: 'greyVISION', line: 'Tears images apart and rebuilds them, live. iPhone.', act: ['read', 'greyvision'],
+      key: 'greyvision', name: 'greyVISION', line: 'Tears images apart and rebuilds them, live. iPhone.',
       tone: 130.8, back: 9, ink: ['#b8ff5c', '#ece7dd', '#60e1ff'], model: 'eye',
       kit: [{ id: 'lens', pick: LENSES }],
       panes: [
@@ -506,7 +506,7 @@
       kit: [{ id: 'top', pick: [['Crystal Cathedral II', 'cathedral'], ['Borosilicate Bloom', 'bloom'], ['Orbital Relic', 'relic'], ['Opal Moonstone', 'moonstone'], ['Crescent Tide', 'crescent']] }]
     },
     {
-      key: 'greyos', name: 'greyOS', line: 'An offensive OS forked from Kali.', act: ['read', 'greyos'],
+      key: 'greyos', name: 'greyOS', line: 'An offensive OS forked from Kali.',
       tone: 82.4, back: 10, ink: ['#ff3b6b', '#a99cff', '#ece7dd'], model: 'macbook', panel: (dial) => site(dial.screen),
       kit: [
         { id: 'screen', pick: [['desktop', 'shots/greyos-vm-desktop'], ['login', 'shots/greyos-greeter'], ['settings', 'shots/greyos-vm-settings'], ['boot', 'shots/greyos-grub']] },
@@ -518,7 +518,7 @@
       ]
     },
     {
-      key: 'sarinspot', name: 'SarinSpot', line: 'A Spotify theme with a live MilkDrop visualizer.', act: ['read', 'sarinspot'],
+      key: 'sarinspot', name: 'SarinSpot', line: 'A Spotify theme with a live MilkDrop visualizer.',
       tone: 146.8, back: 13, ink: ['#38ff8a', '#ff2fd0', '#ffd23c'], model: 'prism',
       knob: (dial) => dial.folds + (dial.preset || 0) * 100,
       kit: [
@@ -586,7 +586,7 @@
       panes: [{ art: 'ink:keys', w: 2.3, at: [0, -0.02, 0.1], yaw: 0, tip: -0.5, round: 0.02, rim: 0.008 }]
     },
     {
-      key: 'mari', name: 'Mari', line: 'Uncensored agentic coding. Zero refusals, zero lectures. You say it, it ships.', act: ['read', 'mari'],
+      key: 'mari', name: 'Mari', line: 'Uncensored agentic coding. Zero refusals, zero lectures. You say it, it ships.',
       tone: 116.5, back: 16, ink: ['#ff9ec4', '#ffd6e6', '#a99cff'],
       rate: (dial) => dial.wind,
       kit: [{ id: 'wind', pick: [['still', 0.12], ['breeze', 1], ['gust', 3.5], ['storm', 8]], start: 1 }],
