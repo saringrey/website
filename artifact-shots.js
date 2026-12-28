@@ -732,7 +732,7 @@
   };
 
   const redrawAll = () => { specimens.forEach((s) => { s.dirty = true; }); lastTime = 0; wake(); };
-  window.addEventListener('scroll', wake, { passive: true });
+  document.addEventListener('scroll', wake, { passive: true, capture: true }); /* the sheet scrolls, not the page */
   window.addEventListener('resize', redrawAll);
   window.addEventListener('portfolio:motion', redrawAll);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) redrawAll(); });

@@ -199,7 +199,7 @@
   shots.forEach((link) => link.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    strip = [...link.closest('.shots').querySelectorAll('.shots__link')];
+    strip = [...link.closest('.case').querySelectorAll('.shots__link')];
     showShot(strip.indexOf(link));
     viewer.showModal();
   }));

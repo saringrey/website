@@ -1,5 +1,5 @@
 /* terminal — the hidden signal terminal.
-   Open it from the splash, or type "help" anywhere on the page. */
+   Open it from the main screen, or type "help" anywhere on the page. */
 (() => {
   if (!('showModal' in HTMLDialogElement.prototype)) return;
 
@@ -41,15 +41,14 @@
     log.scrollTop = log.scrollHeight;
   };
 
-  const PLACES = ['top', 'transmission', 'interlude', 'signal-descent', 'artifacts',
-    ...[...document.querySelectorAll('.case[id]')].map((c) => c.id), 'phantasm', 'doctrine', 'uplink'];
+  const STOPS = (window.sarinWorlds?.list || []).map((s) => s.key);
+  const PLACES = [...new Set([...STOPS, ...[...document.querySelectorAll('.case[id]')].map((c) => c.id), 'contact'])];
 
+  /* to the project on the stage, or into the file that has no stop */
   const go = (id) => {
-    window.sarinLeaveSplash?.();
     box.close();
-    const target = document.getElementById(id);
-    target.scrollIntoView({ behavior: 'instant' });
-    target.focus({ preventScroll: true });
+    if (STOPS.includes(id)) window.sarinStage?.fly(id);
+    else window.sarinFiles?.open(id);
   };
 
   const COMMANDS = {
@@ -58,7 +57,7 @@
       'whoami            identify the operator',
       'ls                list what is here',
       'cat manifesto     read the manifesto',
-      'goto <place>      travel to a section or project',
+      'goto <place>      travel to a project, about or contact',
       'play <project>    run a project',
       'decay             six seconds of entropy',
       'sound on|off      the drone',
